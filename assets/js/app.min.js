@@ -284,6 +284,7 @@ document.addEventListener("DOMContentLoaded", () => {
   calculateServicesImpact();
   loadSubmissionsInboxCount();
   checkComplianceNotice();
+  if (typeof initNgohubTurnstile === 'function') initNgohubTurnstile();
 
   // Initialize Auth & Session State with Cookie & Firebase integration
   currentUserSession = getStoredUserSession();
@@ -3570,17 +3571,76 @@ function handleServiceFormSubmit(e) {
   loadSubmissionsInboxCount();
 }
 
-function sendToGoogleSheets(data) {
-  const workerUrl = localStorage.getItem('ngohub_cms_worker_url') || (window.NGOHUB_SITE_DATA && window.NGOHUB_SITE_DATA.workerUrl) || '';
+const NGOHUB_DEFAULT_WORKER_URL = 'https://api.ngo-hub.com';
+const NGOHUB_TURNSTILE_SITE_KEY = '0x4AAAAAAGc7zuTeUuUG8CiI';
 
-  // Primary Secure Path: Forward via Cloudflare Worker Proxy (Webhook secret hidden server-side)
+function getTurnstileTokenForForm(formEl) {
+  if (!formEl) return document.querySelector('[name="cf-turnstile-response"]')?.value || '';
+  return formEl.querySelector('[name="cf-turnstile-response"]')?.value || '';
+}
+
+function initNgohubTurnstile() {
+  const formIds = ['serviceRequestForm', 'authRegisterForm'];
+  const targets = formIds.map(id => document.getElementById(id)).filter(Boolean);
+  if (!targets.length) return;
+
+  targets.forEach(form => {
+    if (form.querySelector('.ngohub-turnstile-slot')) return;
+    const slot = document.createElement('div');
+    slot.className = 'ngohub-turnstile-slot';
+    slot.style.cssText = 'margin: 12px 0; display: flex; justify-content: center; min-height: 65px;';
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn && submitBtn.parentNode === form) {
+      form.insertBefore(slot, submitBtn);
+    } else {
+      form.appendChild(slot);
+    }
+  });
+
+  const renderWidgets = () => {
+    if (!window.turnstile) return;
+    document.querySelectorAll('.ngohub-turnstile-slot').forEach(slot => {
+      if (slot.dataset.rendered) return;
+      slot.dataset.rendered = '1';
+      try {
+        window.turnstile.render(slot, {
+          sitekey: (window.NGOHUB_SITE_DATA && window.NGOHUB_SITE_DATA.turnstileSiteKey) || NGOHUB_TURNSTILE_SITE_KEY,
+          theme: 'auto',
+          language: 'ar'
+        });
+      } catch (e) {}
+    });
+  };
+
+  if (window.turnstile) {
+    renderWidgets();
+  } else if (!document.getElementById('cfTurnstileApiScript')) {
+    const s = document.createElement('script');
+    s.id = 'cfTurnstileApiScript';
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.defer = true;
+    s.onload = renderWidgets;
+    document.head.appendChild(s);
+  }
+}
+
+function sendToGoogleSheets(data, formEl = null) {
+  const rawWorker = localStorage.getItem('ngohub_cms_worker_url') || (window.NGOHUB_SITE_DATA && window.NGOHUB_SITE_DATA.workerUrl) || NGOHUB_DEFAULT_WORKER_URL;
+  const workerUrl = rawWorker.replace(/\/+$/, '');
+  const turnstileToken = getTurnstileTokenForForm(formEl);
+
+  // Primary Secure Path: Forward via Cloudflare Worker Proxy (Turnstile verified + Webhook secret hidden server-side)
   if (workerUrl) {
     fetch(workerUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'submit', payload: data })
+      body: JSON.stringify({ action: 'submit', turnstileToken, payload: data })
     })
-    .then(() => console.log("[OK] Data forwarded securely via Cloudflare Worker."))
+    .then(() => {
+      console.log("[OK] Data forwarded securely via Cloudflare Worker.");
+      if (window.turnstile) { try { window.turnstile.reset(); } catch (e) {} }
+    })
     .catch(() => console.log("[Fallback] Worker request failed; submission preserved locally."));
     return;
   }

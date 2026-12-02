@@ -1,7 +1,8 @@
 {
   "version": "2.0.0",
-  "updatedAt": "2026-11-25T05:10:00Z",
-  "workerUrl": "",
+  "updatedAt": "2026-12-02T18:06:00Z",
+  "workerUrl": "https://api.ngo-hub.com",
+  "turnstileSiteKey": "0x4AAAAAAGc7zuTeUuUG8CiI",
   "brand": {
     "siteName": "NGOHUB",
     "siteSubtitle": "تحالف ومنصة تمكين الجمعيات الأهلية",

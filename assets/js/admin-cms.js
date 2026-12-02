@@ -8,6 +8,7 @@ const CMS_DRAFT_KEY = 'ngohub_site_data_draft';
 const CMS_TOKEN_SESSION_KEY = 'ngohub_cms_token';
 const CMS_WORKER_URL_KEY = 'ngohub_cms_worker_url';
 const CMS_LOG_KEY = 'ngohub_cms_activity_log';
+const DEFAULT_WORKER_URL = 'https://api.ngo-hub.com';
 
 let cmsData = null;
 let cmsPublishedBaseline = null;
@@ -103,7 +104,7 @@ async function handleCmsGateLogin(event) {
   const urlInput = document.getElementById('cmsWorkerUrlInput');
   const passInput = document.getElementById('cmsAdminPasswordInput');
   const password = (passInput?.value || '').trim();
-  const workerUrl = (urlInput?.value || '').trim() || localStorage.getItem(CMS_WORKER_URL_KEY) || '';
+  const workerUrl = ((urlInput?.value || '').trim() || localStorage.getItem(CMS_WORKER_URL_KEY) || DEFAULT_WORKER_URL).replace(/\/+$/, '');
 
   if (!password) {
     showCmsToast('يرجى إدخال كلمة مرور الإدارة.');
@@ -856,7 +857,7 @@ function escapeAttr(str) {
 
 // Auto-unlock check on load
 document.addEventListener('DOMContentLoaded', () => {
-  const preUrl = localStorage.getItem(CMS_WORKER_URL_KEY) || '';
+  const preUrl = localStorage.getItem(CMS_WORKER_URL_KEY) || DEFAULT_WORKER_URL;
   const urlInput = document.getElementById('cmsWorkerUrlInput');
   if (urlInput && preUrl) urlInput.value = preUrl;
 

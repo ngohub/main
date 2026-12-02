@@ -21,6 +21,22 @@ const ALLOWED_ORIGINS = [
   "https://ngohub-staging.pages.dev"
 ];
 
+async function verifyTurnstileToken(token, secret, remoteIp) {
+  if (!secret) return true; // Skip only if TURNSTILE_SECRET_KEY is not configured
+  if (!token) return false;
+  const formData = new FormData();
+  formData.append("secret", secret);
+  formData.append("response", token);
+  if (remoteIp) formData.append("remoteip", remoteIp);
+
+  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body: formData
+  });
+  const outcome = await res.json();
+  return !!outcome.success;
+}
+
 function getCorsOrigin(request, env) {
   const origin = request.headers.get("Origin") || "";
   const isLocalhost = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
@@ -91,8 +107,15 @@ export default {
       return jsonResponse({ error: "صيغة JSON غير صالحة" }, 400, headers);
     }
 
-    // 1. Public Form Submission Proxy (hides GOOGLE_SHEETS_WEBHOOK_URL from browser)
+    // 1. Public Form Submission Proxy (Turnstile-protected & hides GOOGLE_SHEETS_WEBHOOK_URL)
     if (body.action === "submit") {
+      if (env.TURNSTILE_SECRET_KEY) {
+        const ip = request.headers.get("CF-Connecting-IP") || "";
+        const validHuman = await verifyTurnstileToken(body.turnstileToken, env.TURNSTILE_SECRET_KEY, ip);
+        if (!validHuman) {
+          return jsonResponse({ error: "فشل التحقق الأمني (Turnstile). يرجى المحاولة مرة أخرى." }, 403, headers);
+        }
+      }
       if (!env.GOOGLE_SHEETS_WEBHOOK_URL) {
         return jsonResponse({ error: "لم يتم ضبط GOOGLE_SHEETS_WEBHOOK_URL في أسرار العامل السحابي" }, 503, headers);
       }
