@@ -659,37 +659,34 @@
           </div>
         </section>
 
-        <!-- PANE 3C: FULL GRANTS CRUD MANAGER -->
+        <!-- PANE 3C: LIVE GRANTS MONITOR (GOOGLE SHEETS) -->
         <section id="pane-grants-crud" class="admin-page-pane">
           <div class="admin-card">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-              <h2 class="admin-card-title" style="margin:0;"><i class="fa-solid fa-globe text-purple"></i> إدارة المنح الدولية (<span id="cmsGrantsTotalCount">0</span> فرصة)</h2>
+              <h2 class="admin-card-title" style="margin:0;"><i class="fa-solid fa-globe text-purple"></i> مراقبة المنح الحية (<span id="cmsGrantsTotalCount">0</span> فرصة)</h2>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn-cms-secondary" onclick="openGrantEditorForm(-1)"><i class="fa-solid fa-plus text-emerald"></i> إضافة منحة جديدة</button>
-                <button type="button" class="btn-cms-publish" onclick="publishGrantsToLiveSite()"><i class="fa-solid fa-cloud-arrow-up"></i> نشر المنح للموقع</button>
+                <button type="button" class="btn-cms-secondary" onclick="loadCmsGrantsSummary(true)"><i class="fa-solid fa-rotate text-emerald"></i> تحديث فوري من الشيت</button>
+                <a href="https://docs.google.com/spreadsheets/d/1swntPZiM3Rd5Y9g1g0Xlg9xaKJa42sv-mJHQ3LVzNTk/edit" target="_blank" rel="noopener noreferrer" class="btn-cms-publish" style="text-decoration:none;"><i class="fa-solid fa-table"></i> فتح شيت المنح للتعديل</a>
               </div>
             </div>
 
-            <div id="cmsGrantFormBox" style="display:none; padding:16px; border:1px solid #059669; border-radius:12px; background:var(--bg-surface-secondary); margin-bottom:16px;">
-              <h3 id="cmsGrantFormTitle" style="margin:0 0 12px; font-size:1rem;">إضافة منحة جديدة</h3>
-              <input type="hidden" id="cmsGrantEditIdx" value="-1">
-              <div class="admin-field-grid">
-                <div class="admin-field"><label>اسم المنحة / البرنامج:</label><input type="text" id="gfTitle"></div>
-                <div class="admin-field"><label>الجهة المانحة:</label><input type="text" id="gfDonor"></div>
-                <div class="admin-field"><label>التصنيف / القطاع:</label><input type="text" id="gfCategory" placeholder="مثال: تمكين مجتمعي / مناخ ومياه"></div>
-                <div class="admin-field"><label>قيمة التمويل:</label><input type="text" id="gfAmount" placeholder="مثال: 10,000 إلى 50,000 دولار"></div>
-                <div class="admin-field"><label>الموعد النهائي:</label><input type="text" id="gfDeadline" placeholder="2026-12-31"></div>
-                <div class="admin-field"><label>رابط التقديم الرسمي:</label><input type="url" id="gfUrl" placeholder="https://..."></div>
+            <div id="cmsGrantsStatsRow" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-bottom:16px;">
+              <div style="padding:12px; border-radius:10px; background:var(--bg-surface-secondary); border:1px solid var(--border-color); text-align:center;">
+                <strong id="cmsGrantStatActive" style="display:block; font-size:1.3rem; color:#059669;">0</strong>
+                <small style="color:var(--text-muted);">مفتوحة للتقديم</small>
               </div>
-              <div class="admin-field"><label>ملخص المنحة وشروطها:</label><textarea id="gfSummary" rows="2"></textarea></div>
-              <div style="display:flex; gap:8px;">
-                <button type="button" class="btn-cms-publish" onclick="saveGrantFormEntry()"><i class="fa-solid fa-check"></i> حفظ المنحة</button>
-                <button type="button" class="btn-cms-secondary" onclick="document.getElementById('cmsGrantFormBox').style.display='none'">إلغاء</button>
+              <div style="padding:12px; border-radius:10px; background:var(--bg-surface-secondary); border:1px solid var(--border-color); text-align:center;">
+                <strong id="cmsGrantStatClimate" style="display:block; font-size:1.3rem; color:#0284c7;">0</strong>
+                <small style="color:var(--text-muted);">مناخ وطاقة نظيفة</small>
+              </div>
+              <div style="padding:12px; border-radius:10px; background:var(--bg-surface-secondary); border:1px solid var(--border-color); text-align:center;">
+                <strong id="cmsGrantStatExpired" style="display:block; font-size:1.3rem; color:#64748b;">0</strong>
+                <small style="color:var(--text-muted);">مغلقة / منتهية</small>
               </div>
             </div>
 
             <div class="admin-field">
-              <input type="text" id="cmsGrantsFilterInput" oninput="renderAdminGrantsList()" placeholder="ابحث في المنح بالعنوان أو الجهة المانحة...">
+              <input type="text" id="cmsGrantsFilterInput" oninput="renderAdminGrantsList()" placeholder="ابحث في المنح الحية بالعنوان أو الجهة المانحة أو القطاع...">
             </div>
             <div id="cmsGrantsCrudList" style="max-height:480px; overflow-y:auto;"></div>
           </div>

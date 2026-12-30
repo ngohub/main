@@ -12,8 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
   calculateEcoImpact();
   calculateGrantReadiness();
 
-  // Init Grants Directory
-  renderGrantsList('all');
+  // Init Live Grants Directory
+  loadMobileLiveGrants();
 
   // Register Service Worker
   if ('serviceWorker' in navigator) {
@@ -84,6 +84,23 @@ function updateThemeIcon(theme) {
 
 // --- Grants Directory Rendering ---
 let currentCategory = 'all';
+let MOBILE_LIVE_GRANTS = [];
+
+async function loadMobileLiveGrants() {
+  const container = document.getElementById('grantsListContainer');
+  if (container) container.innerHTML = '<div style="text-align:center; padding:24px; color:var(--text-muted);">جاري تحميل المنح الحية...</div>';
+  try {
+    const res = await fetch('https://api.ngo-hub.com/grants', { headers: { 'X-NGOHUB-Client': 'web' } });
+    if (res.ok) {
+      const payload = await res.json();
+      MOBILE_LIVE_GRANTS = Array.isArray(payload.grants) ? payload.grants : [];
+      document.querySelectorAll('[data-grants-stat="total"]').forEach(el => {
+        el.innerText = String((payload.stats && payload.stats.total) || MOBILE_LIVE_GRANTS.length);
+      });
+    }
+  } catch (e) {}
+  renderGrantsList(currentCategory);
+}
 
 function filterGrants(cat, btn) {
   currentCategory = cat;
@@ -101,8 +118,7 @@ function renderGrantsList(category = 'all', query = '') {
   const container = document.getElementById('grantsListContainer');
   if (!container) return;
 
-  const data = (typeof GRANTS_DATABASE !== 'undefined') ? GRANTS_DATABASE :
-               ((typeof GRANTS_DATA !== 'undefined') ? GRANTS_DATA : []);
+  const data = MOBILE_LIVE_GRANTS;
   
   const filtered = data.filter(item => {
     let matchCat = (category === 'all');
@@ -129,7 +145,7 @@ function renderGrantsList(category = 'all', query = '') {
     const matchQ = query === '' || 
                    (item.title && item.title.toLowerCase().includes(query)) ||
                    (item.donor && item.donor.toLowerCase().includes(query)) ||
-                   (item.description && item.description.toLowerCase().includes(query));
+                   ((item.summary || item.description) && (item.summary || item.description).toLowerCase().includes(query));
     return matchCat && matchQ;
   });
 
@@ -148,10 +164,10 @@ function renderGrantsList(category = 'all', query = '') {
         <h4>${g.title}</h4>
         <span class="grant-tag">${g.donor || 'جهة دولية'}</span>
       </div>
-      <p class="grant-desc">${g.description ? g.description.substring(0, 110) + '...' : 'فرصة تمويلية موثقة لدعم المشروعات التنموية والبيئية.'}</p>
+      <p class="grant-desc">${(g.summary || g.description) ? (g.summary || g.description).substring(0, 110) + '...' : 'فرصة تمويلية موثقة لدعم المشروعات التنموية والبيئية.'}</p>
       <div class="grant-card-bottom">
         <span class="grant-funding"><i class="fa-solid fa-coins"></i> ${g.amount || g.funding || 'تمويل معتمد'}</span>
-        <a href="${g.link || g.url || 'https://wa.me/201026847508'}" target="_blank" rel="noopener noreferrer" class="btn-grant-apply">
+        <a href="${g.applyUrl || g.link || g.url || 'https://wa.me/201026847508'}" target="_blank" rel="noopener noreferrer" class="btn-grant-apply">
           التفاصيل والتقديم <i class="fa-solid fa-arrow-left"></i>
         </a>
       </div>
@@ -171,7 +187,7 @@ function verifyCertificateDemo() {
       <div style="background: #e8f5e9; border: 1px solid #81c784; padding: 12px; border-radius: 8px; color: #1b5e20;">
         <i class="fa-solid fa-circle-check"></i> <strong>شهادة معتمدة وموثقة:</strong><br>
         الاسم: كادر مؤسسي معتمد | عدد الساعات: 60 ساعة تدريبية<br>
-        المجال: إدارة المنظمات الخضراء والحوسبة السحابية | الكود: ${code}
+        المجال: إدارة المنظمات الخضراء والتحول الأخضر والعمل المناخي | الكود: ${code}
       </div>`;
   } else {
     resBox.innerHTML = `

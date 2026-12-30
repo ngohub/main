@@ -186,8 +186,35 @@ let SERVICES_DATA = [
     features: [
       "ورش عمل تطبيقية في القيادة وإدارة المشاريع التنموية",
       "تطبيقات الذكاء الاصطناعي في تسريع إنجاز الجمعيات",
-      "جلسات توجيه متخصصة لمديري البرامج والمشروعات",
-      "حقائب تدريبية وأدلة عمل مؤسسية متقدمة"
+      "جلسات توجيه متخصصة لمديري البرامج والمشروعات",      "حقائب تدريبية وأدلة عمل مؤسسية متقدمة"
+    ]
+  },
+  {
+    id: "climate_volunteering",
+    title: "13. التطوع المناخي وتمكين الشباب – شباب من أجل المناخ (GCT & PROTIC)",
+    category: "capacity",
+    tier_label: "تطوع مناخي وتمكين شبابي",
+    icon: "fa-seedling",
+    desc: "منصة التطوع المناخي وتصنيف المهارات بالشراكة مع Green Cap Team (GCT)، مع بوابة المنح المناخية للشباب وتوثيق الساعات والشهادات الرقمية والتأهيل التقني مع PROTIC.",
+    features: [
+      "تصنيف مهارات المتطوعين المتخصصين والعامّين (+500 شاب وفتاة، 55% إناث)",
+      "بوابة المنح المناخية والطاقة النظيفة للشباب (الهدفان 7 و13)",
+      "توثيق ساعات التطوع المناخي وإصدار الشهادات الرقمية المعتمدة",
+      "التأهيل والتمكين التقني والقيادي بالشراكة مع PROTIC الشرق الأوسط"
+    ]
+  },
+  {
+    id: "green_ngo_transformation",
+    title: "14. تحول الجمعيات إلى جمعيات أهلية خضراء وقياس البصمة الكربونية والمائية",
+    category: "studies",
+    tier_label: "تحول أخضر وبصمة بيئية",
+    icon: "fa-leaf",
+    desc: "خدمة استشارية وتنفيذية شاملة لتحول الجمعيات الأهلية إلى جمعيات أهلية خضراء، وقياس وخفض البصمة الكربونية والمائية، وتأهيلها لصناديق التمويل المناخي.",
+    features: [
+      "قياس البصمة الكربونية والمائية السنوية للجمعية ومشروعاتها (CO2e والمياه)",
+      "خطة التحول اللاورقي وخفض الهدر التشغيلي وحماية الأشجار",
+      "إدماج معايير الطاقة النظيفة والعمل المناخي (الهدفان 7 و13)",
+      "إصدار تقارير الأثر البيئي والمناخي المعتمدة أمام الجهات المانحة"
     ]
   }
 ];
@@ -195,9 +222,12 @@ let SERVICES_DATA = [
 // --- 2. Global State & Database Sync ---
 let ACTIVE_GRANTS = [];
 let currentGrantTypeFilter = 'all';
+let currentGrantStatusFilter = 'all';
 let currentTagFilter = 'all';
 let currentServiceFilter = 'all';
 let adminAuthenticated = false;
+const GRANTS_API_URL = 'https://api.ngo-hub.com/grants';
+window.NGOHUB_GRANTS_STATS = { total: 0, active: 0, expired: 0, climate: 0 };
 
 // Google Sheets submission routes through Cloudflare Worker Secret (`GOOGLE_SHEETS_WEBHOOK_URL`) — Zero secrets in client code
 let GOOGLE_SHEETS_WEBHOOK_URL = localStorage.getItem('ngohub_google_sheets_webhook_url') || "";
@@ -272,7 +302,7 @@ function toggleTriTheme() {
 document.addEventListener("DOMContentLoaded", () => {
   document.documentElement.setAttribute('data-theme', 'light');
   calculateHomeAudit();
-  initGrantsDatabase();
+  fetchLiveGrantsAndSyncStats();
   initServices();
   calculateEcoImpact();
   calculateFeasibility();
@@ -681,63 +711,94 @@ function scrollToReadiness() {
   }
 }
 
-// --- 8. Grants Master Database & Filters ---
-function initGrantsDatabase() {
-  let baseGrants = typeof GRANTS_DATABASE !== 'undefined' ? [...GRANTS_DATABASE] : [];
-
-  const customGrants = localStorage.getItem('ngohub_custom_grants');
-  if (customGrants) {
-    try {
-      const parsed = JSON.parse(customGrants);
-      ACTIVE_GRANTS = [...parsed, ...baseGrants];
-    } catch (e) {
-      ACTIVE_GRANTS = baseGrants;
+// --- 8. Grants Master Database & Live API Sync ---
+function updateDynamicGrantsStats(stats) {
+  if (!stats || typeof stats !== 'object') return;
+  window.NGOHUB_GRANTS_STATS = {
+    total: Number(stats.total) || 0,
+    active: Number(stats.active) || 0,
+    expired: Number(stats.expired) || 0,
+    climate: Number(stats.climate) || 0
+  };
+  document.querySelectorAll('[data-grants-stat]').forEach(el => {
+    const key = el.getAttribute('data-grants-stat');
+    const prefix = el.getAttribute('data-stat-prefix') || '';
+    const suffix = el.getAttribute('data-stat-suffix') || '';
+    const val = window.NGOHUB_GRANTS_STATS[key];
+    if (typeof val === 'number') {
+      el.innerText = `${prefix}${val.toLocaleString('ar-EG')}${suffix}`;
     }
-  } else {
-    ACTIVE_GRANTS = baseGrants;
-  }
-
-  const totalCount = ACTIVE_GRANTS.length;
+  });
   const totalBadge = document.getElementById('totalGrantsBadge');
   const cmsBadge = document.getElementById('cmsGrantsCountBadge');
+  if (totalBadge) totalBadge.innerText = window.NGOHUB_GRANTS_STATS.total;
+  if (cmsBadge) cmsBadge.innerText = window.NGOHUB_GRANTS_STATS.total;
+}
 
-  if (totalBadge) totalBadge.innerText = totalCount;
-  if (cmsBadge) cmsBadge.innerText = totalCount;
-
+function applyGrantsPayload(payload) {
+  const list = Array.isArray(payload.grants) ? payload.grants : [];
+  ACTIVE_GRANTS = list;
+  const stats = payload.stats || {
+    total: list.length,
+    active: list.filter(g => !g.isExpired).length,
+    expired: list.filter(g => g.isExpired).length,
+    climate: list.filter(g => g.isClimate).length
+  };
+  updateDynamicGrantsStats(stats);
   renderGrants();
-
-  // Resilient Dual-Source Sync: Automatically fetch grants.json if memory DB is empty or outdated (< 50 items)
-  if (typeof fetch === 'function' && ACTIVE_GRANTS.length < 50) {
-    const jsonPaths = ['grants.json?v=20261121_v11', 'assets/data/grants.json?v=20261121_v11'];
-    const tryFetchGrants = (index) => {
-      if (index >= jsonPaths.length) return;
-      fetch(jsonPaths[index])
-        .then(res => {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
-        .then(data => {
-          if (Array.isArray(data) && data.length > ACTIVE_GRANTS.length) {
-            window.GRANTS_DATABASE = data;
-            const updatedCustom = localStorage.getItem('ngohub_custom_grants');
-            if (updatedCustom) {
-              try {
-                ACTIVE_GRANTS = [...JSON.parse(updatedCustom), ...data];
-              } catch (err) {
-                ACTIVE_GRANTS = data;
-              }
-            } else {
-              ACTIVE_GRANTS = data;
-            }
-            if (totalBadge) totalBadge.innerText = ACTIVE_GRANTS.length;
-            if (cmsBadge) cmsBadge.innerText = ACTIVE_GRANTS.length;
-            renderGrants();
-          }
-        })
-        .catch(() => tryFetchGrants(index + 1));
-    };
-    tryFetchGrants(0);
+  if (typeof calculateGrantMatching === 'function' && document.getElementById('resMatchCount')) {
+    calculateGrantMatching();
   }
+}
+
+function fetchLiveGrantsAndSyncStats() {
+  const container = document.getElementById('grantsGridContainer');
+  if (container && ACTIVE_GRANTS.length === 0) {
+    container.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.8rem; color:var(--primary-green); margin-bottom:10px;"></i><p>جاري تحميل المنح والفرص الحية...</p></div>';
+  }
+
+  try {
+    const cachedRaw = sessionStorage.getItem('ngohub_live_grants_v1');
+    if (cachedRaw) {
+      const cached = JSON.parse(cachedRaw);
+      if (cached && Array.isArray(cached.grants) && (Date.now() - (cached._ts || 0)) < 120000) {
+        applyGrantsPayload(cached);
+        return;
+      }
+    }
+  } catch (e) {}
+
+  if (typeof fetch !== 'function') return;
+  fetch(GRANTS_API_URL, { headers: { 'X-NGOHUB-Client': 'web' } })
+    .then(res => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(data => {
+      if (data && Array.isArray(data.grants)) {
+        try {
+          sessionStorage.setItem('ngohub_live_grants_v1', JSON.stringify({ ...data, _ts: Date.now() }));
+        } catch (e) {}
+        applyGrantsPayload(data);
+      }
+    })
+    .catch(() => {
+      if (container && ACTIVE_GRANTS.length === 0) {
+        container.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; background:var(--bg-card); border-radius:var(--radius-lg); border:1px solid var(--border-color);"><i class="fa-solid fa-wifi" style="font-size:2rem; color:var(--text-muted); margin-bottom:10px;"></i><h4>جاري تحديث قاعدة المنح الحية</h4><p style="color:var(--text-muted);">يرجى المحاولة بعد لحظات أو تحديث الصفحة.</p></div>';
+      }
+    });
+}
+
+function initGrantsDatabase() {
+  fetchLiveGrantsAndSyncStats();
+}
+
+function setGrantStatusFilter(status) {
+  currentGrantStatusFilter = status || 'all';
+  document.querySelectorAll('.status-tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-status') === currentGrantStatusFilter);
+  });
+  renderGrants();
 }
 
 function setGrantTypeFilter(type) {
@@ -771,6 +832,7 @@ function setGrantTagFilter(tag) {
 
 function resetAllGrantsFilters() {
   currentGrantTypeFilter = 'all';
+  currentGrantStatusFilter = 'all';
   currentTagFilter = 'all';
   const searchInput = document.getElementById('grantsSearchInput');
   if (searchInput) searchInput.value = '';
@@ -781,6 +843,9 @@ function resetAllGrantsFilters() {
 
   document.querySelectorAll('.grants-type-tabs .type-tab-btn').forEach(btn => {
     btn.classList.toggle('active', btn.getAttribute('data-type') === 'all');
+  });
+  document.querySelectorAll('.status-tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-status') === 'all');
   });
   document.querySelectorAll('#grantsQuickTagsBar .tag-pill-btn').forEach(btn => {
     btn.classList.toggle('active', btn.getAttribute('data-tag') === 'all');
@@ -1007,6 +1072,9 @@ function renderGrants() {
   const selectedRegion = document.getElementById('regionFilterSelect')?.value || 'all';
 
   let filtered = ACTIVE_GRANTS.filter(g => {
+    if (currentGrantStatusFilter === 'active' && g.isExpired) return false;
+    if (currentGrantStatusFilter === 'expired' && !g.isExpired) return false;
+
     if (currentGrantTypeFilter === 'un_agencies') {
       const unPattern = /(?:\bUN\b|\bUN[-_]|\bUNPP\b|الأمم المتحدة|امم متحدة|UNDP|UNIDO|UNOPS|FAO|UN-Habitat|WFP|UNEP|UNICEF|ILO|UN Women|الفاو|اليونيسف|اليونيدو|اليونوبس)/i;
       const grantTags = (Array.isArray(g.tags) && g.tags.length > 0) ? g.tags : deriveGrantTags(g);
@@ -1028,37 +1096,41 @@ function renderGrants() {
 
     // Filter by quick taxonomy tag with semantic multi-keyword support
     if (currentTagFilter && currentTagFilter !== 'all') {
-      const tagLower = currentTagFilter.toLowerCase().trim();
-      let keywords = [tagLower];
-      if (tagLower.includes('بيئة') || tagLower.includes('تشجير')) {
-        keywords = ['بيئ', 'شجر', 'مناخ', 'طبيع', 'أشجار', 'كربون', 'تنوع بيولوجي'];
-      } else if (tagLower.includes('مرأة') || tagLower.includes('نساء') || tagLower.includes('فتيات') || tagLower.includes('سيدات')) {
-        keywords = ['مرأة', 'مراة', 'نساء', 'فتيات', 'سيدات'];
-      } else if (tagLower.includes('جمعيات')) {
-        keywords = ['جمعيات', 'أهلي'];
-      } else if (tagLower.includes('مدير') || tagLower.includes('مدراء') || tagLower.includes('استشار')) {
-        keywords = ['مدير', 'مدراء', 'مستشار', 'استشار', 'خبير', 'خبراء'];
-      } else if (tagLower.includes('مياه') || tagLower.includes('طاقة')) {
-        keywords = ['مياه', 'طاقة', 'شمسية', 'كهرومائية', 'الري', 'ترشيد الري', 'شبكات الري'];
-      } else if (tagLower.includes('رقمي') || tagLower.includes('تكنولوج')) {
-        keywords = ['رقمي', 'تكنولوج', 'برمج', 'ذكاء اصطناعي', 'بيانات'];
-      } else if (tagLower.includes('ريادة') || tagLower.includes('توظيف') || tagLower.includes('أعمال')) {
-        keywords = ['ريادة', 'رواد', 'أعمال', 'توظيف', 'تشغيل'];
-      } else if (tagLower.includes('صعيد') || tagLower.includes('دلتا')) {
-        keywords = ['صعيد', 'أسوان', 'قنا', 'سوهاج', 'أسيوط', 'منيا', 'بني سويف', 'دلتا', 'بحيرة', 'دقهلية', 'شرقية', 'غربية', 'منوفية', 'قليوبية', 'قناة'];
-      }
+      if (currentTagFilter === 'climate_sdg7_13') {
+        if (!g.isClimate && !/مناخ|طاقة|بيئ|مياه/i.test(`${g.sector || ''} ${g.title || ''}`)) return false;
+      } else {
+        const tagLower = currentTagFilter.toLowerCase().trim();
+        let keywords = [tagLower];
+        if (tagLower.includes('بيئة') || tagLower.includes('تشجير')) {
+          keywords = ['بيئ', 'شجر', 'مناخ', 'طبيع', 'أشجار', 'كربون', 'تنوع بيولوجي', 'طاقة'];
+        } else if (tagLower.includes('مرأة') || tagLower.includes('نساء') || tagLower.includes('فتيات') || tagLower.includes('سيدات')) {
+          keywords = ['مرأة', 'مراة', 'نساء', 'فتيات', 'سيدات'];
+        } else if (tagLower.includes('جمعيات')) {
+          keywords = ['جمعيات', 'أهلي'];
+        } else if (tagLower.includes('مدير') || tagLower.includes('مدراء') || tagLower.includes('استشار')) {
+          keywords = ['مدير', 'مدراء', 'مستشار', 'استشار', 'خبير', 'خبراء'];
+        } else if (tagLower.includes('مياه') || tagLower.includes('طاقة')) {
+          keywords = ['مياه', 'طاقة', 'شمسية', 'كهرومائية', 'الري', 'ترشيد الري', 'شبكات الري'];
+        } else if (tagLower.includes('رقمي') || tagLower.includes('تكنولوج')) {
+          keywords = ['رقمي', 'تكنولوج', 'برمج', 'ذكاء اصطناعي', 'بيانات'];
+        } else if (tagLower.includes('ريادة') || tagLower.includes('توظيف') || tagLower.includes('أعمال')) {
+          keywords = ['ريادة', 'رواد', 'أعمال', 'توظيف', 'تشغيل'];
+        } else if (tagLower.includes('صعيد') || tagLower.includes('دلتا')) {
+          keywords = ['صعيد', 'أسوان', 'قنا', 'سوهاج', 'أسيوط', 'منيا', 'بني سويف', 'دلتا', 'بحيرة', 'دقهلية', 'شرقية', 'غربية', 'منوفية', 'قليوبية', 'قناة'];
+        }
 
-      const grantTags = (Array.isArray(g.tags) && g.tags.length > 0) ? g.tags : deriveGrantTags(g);
-      const directTagMatch = grantTags.some(t => (t || '').toLowerCase().trim() === tagLower);
-      if (!directTagMatch) {
-        const matchInTags = grantTags.some(t => {
-          const tLow = (t || '').toLowerCase();
-          return keywords.some(kw => tLow.includes(kw));
-        });
-        const matchInTitle = keywords.some(kw => (g.title || '').toLowerCase().includes(kw));
-        const matchInDesc = keywords.some(kw => (g.description || '').toLowerCase().includes(kw));
-        const matchInBadge = keywords.some(kw => (g.badge || '').toLowerCase().includes(kw));
-        if (!matchInTags && !matchInTitle && !matchInDesc && !matchInBadge) return false;
+        const grantTags = (Array.isArray(g.tags) && g.tags.length > 0) ? g.tags : deriveGrantTags(g);
+        const directTagMatch = grantTags.some(t => (t || '').toLowerCase().trim() === tagLower);
+        if (!directTagMatch) {
+          const matchInTags = grantTags.some(t => {
+            const tLow = (t || '').toLowerCase();
+            return keywords.some(kw => tLow.includes(kw));
+          });
+          const matchInTitle = keywords.some(kw => (g.title || '').toLowerCase().includes(kw));
+          const matchInDesc = keywords.some(kw => `${g.summary || ''} ${g.description || ''}`.toLowerCase().includes(kw));
+          const matchInBadge = keywords.some(kw => `${g.sector || ''} ${g.badge || ''}`.toLowerCase().includes(kw));
+          if (!matchInTags && !matchInTitle && !matchInDesc && !matchInBadge) return false;
+        }
       }
     }
 
@@ -1066,12 +1138,14 @@ function renderGrants() {
     if (searchVal) {
       const matchTitle = (g.title || '').toLowerCase().includes(searchVal);
       const matchDonor = (g.donor || '').toLowerCase().includes(searchVal);
-      const matchDesc = (g.description || '').toLowerCase().includes(searchVal);
-      const matchLocation = (g.location || '').toLowerCase().includes(searchVal);
-      const matchBadge = (g.badge || '').toLowerCase().includes(searchVal);
+      const matchDesc = `${g.summary || ''} ${g.description || ''}`.toLowerCase().includes(searchVal);
+      const matchLocation = (g.location || g.region || '').toLowerCase().includes(searchVal);
+      const matchBadge = `${g.sector || ''} ${g.badge || ''}`.toLowerCase().includes(searchVal);
       const grantTags = (Array.isArray(g.tags) && g.tags.length > 0) ? g.tags : deriveGrantTags(g);
       const matchTags = grantTags.some(t => (t || '').toLowerCase().includes(searchVal));
-      const matchEligibility = Array.isArray(g.eligibility) && g.eligibility.some(e => (e || '').toLowerCase().includes(searchVal));
+      const matchEligibility = Array.isArray(g.eligibility)
+        ? g.eligibility.some(e => (e || '').toLowerCase().includes(searchVal))
+        : (g.eligibility || '').toLowerCase().includes(searchVal);
       if (!matchTitle && !matchDonor && !matchDesc && !matchLocation && !matchBadge && !matchTags && !matchEligibility) return false;
     }
 
@@ -1097,7 +1171,7 @@ function renderGrants() {
     return;
   }
 
-  const isFiltering = searchVal || selectedSector !== 'all' || selectedRegion !== 'all' || currentGrantTypeFilter !== 'all' || currentTagFilter !== 'all';
+  const isFiltering = searchVal || selectedSector !== 'all' || selectedRegion !== 'all' || currentGrantTypeFilter !== 'all' || currentGrantStatusFilter !== 'all' || currentTagFilter !== 'all';
   const displayList = isFiltering ? filtered : filtered.slice(0, grantsRenderLimit);
 
   let html = displayList.map(g => generateGrantCardHTML(g)).join('');
@@ -1122,12 +1196,21 @@ function generateGrantCardHTML(g) {
   else if (g.type === 'un_agencies') badgeClass = 'un-type';
   else if (g.type === 'volunteer') badgeClass = 'volunteer-type';
 
-  const deadlineBadge = getGrantDeadlineBadge(g.deadline);
+  const isExpired = !!g.isExpired;
+  const statusText = g.statusLabel || (isExpired ? 'مغلقة / منتهي الموعد' : 'مفتوحة للتقديم');
+  const statusStyle = isExpired
+    ? 'background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1;'
+    : 'background: rgba(5, 150, 105, 0.12); color: #059669; border: 1px solid rgba(5, 150, 105, 0.3);';
+
+  const applyUrl = g.applyUrl || g.link || '#';
+  const summaryText = g.summary || g.description || '';
   const tags = (Array.isArray(g.tags) && g.tags.length > 0) ? g.tags : deriveGrantTags(g);
 
-  // Criteria / Conditions (top 2-3 items)
-  const criteriaList = (Array.isArray(g.eligibility) && g.eligibility.length > 0)
-    ? g.eligibility.slice(0, 2)
+  const rawCriteria = Array.isArray(g.eligibility)
+    ? g.eligibility
+    : (g.eligibility ? String(g.eligibility).split(/\n|•|-/).map(s => s.trim()).filter(Boolean) : []);
+  const criteriaList = rawCriteria.length > 0
+    ? rawCriteria.slice(0, 2)
     : ["مطابقة المعايير التنموية واللوائح المنظمة", "تقديم المقترح والمستندات الرسمية المعتمدة"];
 
   const tagsHtml = tags.map(t => {
@@ -1139,21 +1222,31 @@ function generateGrantCardHTML(g) {
     <li><i class="fa-solid fa-check text-emerald"></i> <span>${sanitizeText(c)}</span></li>
   `).join('');
 
+  const introSessionHtml = (g.introSessionDate || g.introSessionUrl) ? `
+    <div style="margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: rgba(2, 132, 199, 0.08); border: 1px solid rgba(2, 132, 199, 0.25); font-size: 0.85rem;">
+      <div style="font-weight: 700; color: #0369a1; display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+        <i class="fa-solid fa-video"></i>
+        <span>اللقاء التعريفي للمنحة${g.introSessionDate ? ': ' + sanitizeText(g.introSessionDate) : ''}</span>
+      </div>
+      ${g.introSessionUrl ? `<a href="${g.introSessionUrl}" target="_blank" rel="noopener noreferrer" style="color: #0284c7; font-weight: 700; text-decoration: underline;">رابط حضور / تفاصيل اللقاء التعريفي</a>` : ''}
+    </div>
+  ` : '';
+
   return `
-    <div class="grant-card">
+    <div class="grant-card ${isExpired ? 'grant-card-expired' : ''}" style="${isExpired ? 'opacity: 0.84;' : ''}">
       <div class="grant-card-top-bar">
         <span class="grant-badge-type ${badgeClass}">
-          <i class="fa-solid fa-award"></i> ${sanitizeText(g.badge || 'فرصة معتمدة')}
+          <i class="fa-solid fa-award"></i> ${sanitizeText(g.sector || g.badge || 'فرصة معتمدة')}
         </span>
-        <span class="${deadlineBadge.cssClass}">
-          ${deadlineBadge.icon} ${sanitizeText(deadlineBadge.label)}
+        <span class="deadline-badge" style="${statusStyle} padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;">
+          <i class="fa-solid ${isExpired ? 'fa-clock-rotate-left' : 'fa-circle-check'}"></i> ${sanitizeText(statusText)}
         </span>
       </div>
 
       <div>
         <div class="grant-donor"><i class="fa-solid fa-building-columns"></i> ${sanitizeText(g.donor)}</div>
         <h4 class="grant-title">${sanitizeText(g.title)}</h4>
-        <p class="grant-desc">${sanitizeText(g.description)}</p>
+        <p class="grant-desc">${sanitizeText(summaryText)}</p>
 
         <!-- Prominent Financial Amount Box -->
         <div class="grant-amount-box">
@@ -1161,8 +1254,10 @@ function generateGrantCardHTML(g) {
             <i class="fa-solid fa-hand-holding-dollar text-emerald"></i>
             <span>التمويل / الدعم:</span>
           </div>
-          <div class="amount-box-val">${sanitizeText(g.amount)}</div>
+          <div class="amount-box-val">${sanitizeText(g.amount || g.fundingAmount || 'وفق مقترح المشروع')}</div>
         </div>
+
+        ${introSessionHtml}
 
         <!-- Interactive Taxonomy Tags -->
         <div class="grant-tags-container">
@@ -1180,23 +1275,14 @@ function generateGrantCardHTML(g) {
           </ul>
         </div>
 
-        <!-- Direct Application Channel / Method -->
-        <div class="grant-apply-method-box">
-          <div class="apply-method-header">
-            <i class="fa-solid fa-paper-plane text-emerald"></i>
-            <span>طريقة وقناة التقديم المباشر:</span>
-          </div>
-          <p class="apply-method-text">${sanitizeText(g.application_method || 'تقديم إلكتروني مباشر عبر البوابة الرسمية')}</p>
-        </div>
-
         <div class="grant-meta-list">
           <div class="meta-row">
             <span class="meta-label">الموعد النهائي:</span>
-            <span class="meta-value">${sanitizeText(g.deadline)}</span>
+            <span class="meta-value">${sanitizeText(g.deadline || 'مفتوحة')}</span>
           </div>
           <div class="meta-row">
             <span class="meta-label">نطاق التقديم:</span>
-            <span class="meta-value" style="color: var(--text-dark);">${sanitizeText(g.location)}</span>
+            <span class="meta-value" style="color: var(--text-dark);">${sanitizeText(g.location || g.region || 'مصر والشرق الأوسط')}</span>
           </div>
         </div>
       </div>
@@ -1205,7 +1291,7 @@ function generateGrantCardHTML(g) {
         <button type="button" class="btn-view-details" onclick="openGrantModal('${g.id}')">
           <i class="fa-solid fa-eye"></i> الشروط كاملة
         </button>
-        <a href="${g.link}" target="_blank" rel="noopener noreferrer" class="btn-apply-direct">
+        <a href="${applyUrl}" target="_blank" rel="noopener noreferrer" class="btn-apply-direct">
           <i class="fa-solid fa-arrow-up-right-from-square"></i> التقديم المباشر
         </a>
       </div>
@@ -3402,31 +3488,44 @@ function openGrantModal(grantId) {
 
   document.getElementById('mTitle').innerText = grant.title;
   document.getElementById('mDonor').innerText = `الجهة المانحة: ${grant.donor}`;
-  document.getElementById('mSummary').innerText = grant.description;
+  document.getElementById('mSummary').innerText = grant.summary || grant.description || '';
 
   const eligList = document.getElementById('mEligibility');
   if (eligList) {
-    eligList.innerHTML = grant.eligibility ? grant.eligibility.map(item => `<li>${sanitizeText(item)}</li>`).join('') : '<li>يرجى مراجعة الموقع الرسمي للمنحة للاطلاع على كامل الشروط والمعايير.</li>';
+    const eligItems = Array.isArray(grant.eligibility)
+      ? grant.eligibility
+      : (grant.eligibility ? String(grant.eligibility).split(/\n|•|-/).map(s => s.trim()).filter(Boolean) : []);
+    eligList.innerHTML = eligItems.length
+      ? eligItems.map(item => `<li>${sanitizeText(item)}</li>`).join('')
+      : '<li>يرجى مراجعة الموقع الرسمي للمنحة للاطلاع على كامل الشروط والمعايير.</li>';
   }
 
   const applyGuide = document.getElementById('mApplyGuide');
   if (applyGuide) {
     const methodText = grant.application_method || 'التقديم الإلكتروني المباشر عبر البوابة الرسمية للجهة المانحة.';
+    const introHtml = (grant.introSessionDate || grant.introSessionUrl)
+      ? `<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(2,132,199,0.08); font-size:0.86rem;">
+           <strong><i class="fa-solid fa-video text-azure"></i> اللقاء التعريفي:</strong> ${sanitizeText(grant.introSessionDate || 'متاح')}
+           ${grant.introSessionUrl ? ` — <a href="${grant.introSessionUrl}" target="_blank" rel="noopener noreferrer">رابط اللقاء</a>` : ''}
+         </div>`
+      : '';
     applyGuide.innerHTML = `
       <div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:8px;">
         <i class="fa-solid fa-circle-arrow-left text-emerald" style="margin-top:4px; font-size:1.1rem; flex-shrink:0;"></i>
         <span><strong>قناة وآلية التقديم:</strong> ${sanitizeText(methodText)}</span>
       </div>
+      ${introHtml}
       <div style="font-size:0.86rem; color:var(--text-muted); margin-top:8px; border-top:1px dashed var(--border-color); padding-top:8px;">
         <i class="fa-solid fa-circle-info text-azure"></i> زر <strong>التقديم المباشر</strong> بالأسفل ينقلك مباشرة لصفحة التقديم أو كراسة الشروط الرسمية دون الحاجة للبحث في الصفحة الرئيسية للموقع.
       </div>
     `;
   }
 
+  const applyUrl = grant.applyUrl || grant.link || '#';
   const origLink = document.getElementById('mOriginalLink');
   const directLink = document.getElementById('mDirectLink');
-  if (origLink) origLink.href = grant.link;
-  if (directLink) directLink.href = grant.link;
+  if (origLink) origLink.href = applyUrl;
+  if (directLink) directLink.href = applyUrl;
 
   const modal = document.getElementById('grantModal');
   if (modal) modal.classList.add('active');
@@ -3580,7 +3679,7 @@ function getTurnstileTokenForForm(formEl) {
 }
 
 function initNgohubTurnstile() {
-  const formIds = ['serviceRequestForm', 'authRegisterForm'];
+  const formIds = ['serviceRequestForm', 'authRegisterForm', 'climateVolunteerForm'];
   const targets = formIds.map(id => document.getElementById(id)).filter(Boolean);
   if (!targets.length) return;
 
@@ -3623,6 +3722,44 @@ function initNgohubTurnstile() {
     s.onload = renderWidgets;
     document.head.appendChild(s);
   }
+}
+
+function submitClimateVolunteerForm(e) {
+  e.preventDefault();
+  const form = e.target;
+  const fullName = document.getElementById('volFullName')?.value.trim() || '';
+  const email = document.getElementById('volEmail')?.value.trim() || '';
+  const phone = document.getElementById('volPhone')?.value.trim() || '';
+  const governorate = document.getElementById('volGovernorate')?.value || '';
+  const track = document.getElementById('volTrack')?.value || 'تطوع ميداني ورقمي';
+  const notes = document.getElementById('volNotes')?.value.trim() || '';
+  const skills = Array.from(form.querySelectorAll('input[name="volSkills"]:checked')).map(cb => cb.value);
+
+  if (!fullName || !phone) {
+    alert('يرجى إدخال الاسم الكامل ورقم الهاتف / واتساب.');
+    return;
+  }
+
+  const payload = {
+    formType: 'climate_volunteer',
+    timestamp: new Date().toISOString(),
+    name: fullName,
+    email,
+    phone,
+    governorate,
+    track,
+    skills: skills.join('، ') || 'عمل مناخي وتطوع عام',
+    notes
+  };
+
+  sendToGoogleSheets(payload, form);
+
+  const feedback = document.getElementById('volunteerFormFeedback');
+  if (feedback) {
+    feedback.style.display = 'block';
+    feedback.innerHTML = '<i class="fa-solid fa-circle-check"></i> تم تسجيل طلب انضمامك لفريق التطوع المناخي والشباب بنجاح! سيتواصل معك منسق المبادرة قريباً.';
+  }
+  form.reset();
 }
 
 function sendToGoogleSheets(data, formEl = null) {

@@ -132,6 +132,9 @@
         <a href="partners.html" class="nav-btn" id="nav-partners">
           <i class="fa-solid fa-handshake"></i> الشركاء
         </a>
+        <a href="contact.html#volunteer-form" class="nav-btn" id="nav-volunteer">
+          <i class="fa-solid fa-seedling text-emerald"></i> التطوع المناخي
+        </a>
         <a href="contact.html" class="nav-btn" id="nav-contact">
           <i class="fa-solid fa-envelope"></i> تواصل معنا
         </a>
@@ -187,7 +190,7 @@
       </a>
       <a href="impact.html" class="mobile-nav-item" id="mNav-impact">
         <i class="fa-solid fa-droplet text-emerald"></i>
-        <span>الأثر وصون المياه</span>
+        <span>حاسبة الأثر المناخي والمائي</span>
       </a>
       <a href="calculators.html" class="mobile-nav-item active" id="mNav-calculators">
         <i class="fa-solid fa-calculator text-purple"></i>
@@ -200,6 +203,10 @@
       <a href="partners.html" class="mobile-nav-item" id="mNav-partners">
         <i class="fa-solid fa-handshake"></i>
         <span>الشركاء</span>
+      </a>
+      <a href="contact.html#volunteer-form" class="mobile-nav-item" id="mNav-volunteer">
+        <i class="fa-solid fa-seedling text-emerald"></i>
+        <span>التطوع المناخي والشباب</span>
       </a>
       <a href="contact.html" class="mobile-nav-item" id="mNav-contact">
         <i class="fa-solid fa-envelope"></i>
@@ -240,6 +247,16 @@
     <div class="calculators-page-container">
       <div class="container">
         <!-- Single Unified Scrollable Tabs Navigator (Zero Duplication, Mobile-First) -->
+        
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 18px;">
+          <button type="button" onclick="switchCalcSubTab('water')" style="border: 1px solid rgba(5, 150, 105, 0.35); background: rgba(5, 150, 105, 0.08); color: #065f46; padding: 9px 18px; border-radius: 999px; font-weight: 700; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-droplet"></i> ابدأ بحاسبة الأثر المناخي والمائي (الهدفان 7 و13)
+          </button>
+          <button type="button" onclick="switchCalcSubTab('volunteers')" style="border: 1px solid rgba(122, 75, 163, 0.35); background: rgba(122, 75, 163, 0.08); color: #5b21b6; padding: 9px 18px; border-radius: 999px; font-weight: 700; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-hands-helping"></i> ابدأ بحاسبة القيمة الاقتصادية للمتطوعين (+500 متطوع)
+          </button>
+        </div>
+
         <div class="calc-tabs-shell" role="tablist" aria-label="اختر الحاسبة التفاعلية">
           <button type="button" role="tab" class="calc-tab-btn active" data-calc="feasibility" onclick="switchCalcSubTab('feasibility')">
             <i class="fa-solid fa-chart-pie text-emerald"></i>
@@ -263,7 +280,7 @@
           </button>
           <button type="button" role="tab" class="calc-tab-btn" data-calc="volunteers" onclick="switchCalcSubTab('volunteers')">
             <i class="fa-solid fa-hands-helping text-purple"></i>
-            <span>عائد المتطوعين</span>
+            <span>حاسبة القيمة الاقتصادية للمتطوعين</span>
           </button>
         </div>
 
@@ -605,7 +622,7 @@
                 <div class="calc-metrics-list">
                   <div class="calc-metric-row">
                     <span><i class="fa-solid fa-file-invoice text-purple"></i> وفر مائي غير مباشر (رقمي):</span>
-                    <strong id="resWaterIndirect">120,000 لتر</strong>
+                    <strong id="resWaterIndirect">— لتر</strong>
                   </div>
                   <div class="calc-metric-row">
                     <span><i class="fa-solid fa-water text-emerald"></i> وفر مائي مباشر (GCT):</span>
@@ -713,7 +730,7 @@
                   </div>
                   <div class="calc-metric-row">
                     <span><i class="fa-solid fa-building text-purple"></i> المصاريف الإدارية (Overhead):</span>
-                    <strong id="resBudgetAdminAmount">120,000 ج.م (12%)</strong>
+                    <strong id="resBudgetAdminAmount">— ج.م (12%)</strong>
                   </div>
                   <div class="calc-metric-row">
                     <span><i class="fa-solid fa-chart-simple text-gold"></i> مخصص الرصد والتقييم (M&amp;E):</span>
@@ -857,7 +874,7 @@
 
         <div class="footer-col">
           <h4>التواصل والإدارة</h4>
-          <p><i class="fa-solid fa-location-dot"></i> القاهرة، جمهورية مصر العربية</p>
+          <p><i class="fa-solid fa-location-dot"></i> محافظة البحيرة (دمنهور وكفر الدوار) – خدمة الجمعيات والمبادرات في 6 محافظات مصرية وقرى حياة كريمة</p>
           <p><i class="fa-solid fa-envelope"></i> youssefkhedr92@gmail.com</p>
           <p><i class="fa-brands fa-whatsapp"></i> <a href="https://wa.me/201026847508" target="_blank" style="color:inherit; text-decoration:underline;">+201026847508</a></p>
           <p><i class="fa-brands fa-facebook"></i> <a href="https://www.facebook.com/ngohubar" target="_blank" rel="noopener noreferrer" style="color:inherit; text-decoration:underline;">صفحتنا الرسمية على فيسبوك</a></p>
@@ -1441,7 +1458,6 @@
 
   <!-- Scripts -->
   <script type="module" src="assets/js/firebase-config.js?v=20261119_v3"></script>
-  <script src="assets/js/grants_data.min.js?v=20261121_v11" defer></script>
   <script src="assets/js/app.min.js?v=20261125_v3" defer></script>
   <script src="assets/js/site-cms.js?v=20261125_v1" defer></script>
 </body>

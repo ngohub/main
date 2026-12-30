@@ -132,6 +132,9 @@
         <a href="partners.html" class="nav-btn" id="nav-partners">
           <i class="fa-solid fa-handshake"></i> الشركاء
         </a>
+        <a href="contact.html#volunteer-form" class="nav-btn" id="nav-volunteer">
+          <i class="fa-solid fa-seedling text-emerald"></i> التطوع المناخي
+        </a>
         <a href="contact.html" class="nav-btn active" id="nav-contact">
           <i class="fa-solid fa-envelope"></i> تواصل معنا
         </a>
@@ -200,6 +203,10 @@
       <a href="partners.html" class="mobile-nav-item" id="mNav-partners">
         <i class="fa-solid fa-handshake"></i>
         <span>الشركاء</span>
+      </a>
+      <a href="contact.html#volunteer-form" class="mobile-nav-item" id="mNav-volunteer">
+        <i class="fa-solid fa-seedling text-emerald"></i>
+        <span>التطوع المناخي والشباب</span>
       </a>
       <a href="contact.html" class="mobile-nav-item active" id="mNav-contact">
         <i class="fa-solid fa-envelope"></i>
@@ -280,6 +287,90 @@
           </button>
         </div>
       </div>
+
+      <!-- Dedicated Climate Volunteer & Youth Onboarding Form (No NGO registration number required) -->
+      <div id="volunteer-form" style="margin-top: 44px; background: var(--bg-card); border: 1px solid rgba(5, 150, 105, 0.35); border-radius: 20px; padding: 32px; box-shadow: var(--shadow-sm);">
+        <div style="margin-bottom: 22px;">
+          <h3 style="font-size: 1.5rem; font-weight: 800; color: var(--text-dark); margin: 0 0 8px;">
+            <i class="fa-solid fa-seedling text-emerald"></i> انضم كـ متطوع مناخي – شباب من أجل المناخ (الهدفان 7 و13)
+          </h3>
+          <p style="color: var(--text-muted); font-size: 0.94rem; margin: 0; line-height: 1.75;">
+            استمارة سريعة ومفتوحة للشباب والفتيات بدون اشتراط رقم قيد جمعية؛ حدّد مسارك (ميداني أو رقمي) ومهاراتك للانضمام إلى شبكة +500 متطوع (55% إناث) وتوثيق ساعاتك التطوعية بالشهادات الرقمية بالتعاون مع Green Cap Team وPROTIC.
+          </p>
+        </div>
+
+        <form id="climateVolunteerForm" onsubmit="submitClimateVolunteerForm(event)">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px;">
+            <div class="form-group" style="margin: 0;">
+              <label for="volFullName">الاسم الكامل *</label>
+              <input type="text" id="volFullName" class="form-input" required placeholder="مثال: سلمى أحمد محمد">
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label for="volPhone">رقم الهاتف / واتساب *</label>
+              <input type="tel" id="volPhone" class="form-input" required placeholder="01xxxxxxxxx">
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label for="volEmail">البريد الإلكتروني</label>
+              <input type="email" id="volEmail" class="form-input" placeholder="name@example.com">
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label for="volGovernorate">المحافظة *</label>
+              <select id="volGovernorate" class="form-input" required>
+                <option value="البحيرة">البحيرة (دمنهور وكفر الدوار)</option>
+                <option value="الإسكندرية">الإسكندرية</option>
+                <option value="القاهرة">القاهرة</option>
+                <option value="الجيزة">الجيزة</option>
+                <option value="الدقهلية">الدقهلية</option>
+                <option value="الغربية">الغربية</option>
+                <option value="محافظة أخرى">محافظة أخرى</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px;">
+            <div class="form-group" style="margin: 0;">
+              <label for="volTrack">مسار التطوع المفضل *</label>
+              <select id="volTrack" class="form-input" required>
+                <option value="تطوع ميداني (توعية بيئية وصون مياه مع GCT)">تطوع ميداني (توعية بيئية وصون مياه مع GCT)</option>
+                <option value="تطوع رقمي وتقني (ذكاء اصطناعي، تصميم، صياغة منح)">تطوع رقمي وتقني (ذكاء اصطناعي، تصميم، صياغة منح)</option>
+                <option value="كلا المسارين (ميداني ورقمي)">كلا المسارين (ميداني ورقمي)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label for="volNotes">نبذة مختصرة أو خبرة سابقة (اختياري)</label>
+              <input type="text" id="volNotes" class="form-input" placeholder="مثال: طالب هندسة / مهتم بالطاقة النظيفة أو التحول الرقمي">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 700;">المهارات والاهتمامات المناخية:</label>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;">
+                <input type="checkbox" name="volSkills" value="العمل المناخي وخفض البصمة الكربونية"> العمل المناخي وخفض البصمة الكربونية
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;">
+                <input type="checkbox" name="volSkills" value="الطاقة النظيفة والري الشمسي"> الطاقة النظيفة والري الشمسي
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;">
+                <input type="checkbox" name="volSkills" value="صون المياه والزراعة المستدامة"> صون المياه والزراعة المستدامة
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;">
+                <input type="checkbox" name="volSkills" value="الذكاء الاصطناعي والتحول الرقمي للجمعيات"> الذكاء الاصطناعي والتحول الرقمي للجمعيات
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem;">
+                <input type="checkbox" name="volSkills" value="تمكين المرأة والقيادات النسائية المناخية"> تمكين المرأة والقيادات النسائية المناخية
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" style="display: inline-flex; align-items: center; gap: 8px; padding: 12px 28px; font-size: 1rem;">
+            <i class="fa-solid fa-paper-plane"></i> تسجيل الانضمام لفريق التطوع المناخي
+          </button>
+
+          <div id="volunteerFormFeedback" style="display: none; margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: rgba(5, 150, 105, 0.12); color: #065f46; font-weight: 700; font-size: 0.92rem;"></div>
+        </form>
+      </div>
+
     </div>
   </section>
   
@@ -315,7 +406,7 @@
 
         <div class="footer-col">
           <h4>التواصل والإدارة</h4>
-          <p><i class="fa-solid fa-location-dot"></i> القاهرة، جمهورية مصر العربية</p>
+          <p><i class="fa-solid fa-location-dot"></i> محافظة البحيرة (دمنهور وكفر الدوار) – خدمة الجمعيات والمبادرات في 6 محافظات مصرية وقرى حياة كريمة</p>
           <p><i class="fa-solid fa-envelope"></i> youssefkhedr92@gmail.com</p>
           <p><i class="fa-brands fa-whatsapp"></i> <a href="https://wa.me/201026847508" target="_blank" style="color:inherit; text-decoration:underline;">+201026847508</a></p>
           <p><i class="fa-brands fa-facebook"></i> <a href="https://www.facebook.com/ngohubar" target="_blank" rel="noopener noreferrer" style="color:inherit; text-decoration:underline;">صفحتنا الرسمية على فيسبوك</a></p>
@@ -899,7 +990,6 @@
 
   <!-- Scripts -->
   <script type="module" src="assets/js/firebase-config.js?v=20261119_v3"></script>
-  <script src="assets/js/grants_data.min.js?v=20261121_v11" defer></script>
   <script src="assets/js/app.min.js?v=20261121_v11" defer></script>
   <script src="assets/js/site-cms.js?v=20261125_v1" defer></script>
 </body>

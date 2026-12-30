@@ -6,7 +6,6 @@ const ASSETS_TO_CACHE = [
   './js/app.js',
   './js/calculators.js',
   './js/forms-whatsapp.js',
-  './js/grants_data.js',
   './manifest.json',
   './assets/images/لوجو ngohub clean.png'
 ];

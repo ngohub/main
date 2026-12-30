@@ -132,6 +132,9 @@
         <a href="partners.html" class="nav-btn" id="nav-partners">
           <i class="fa-solid fa-handshake"></i> الشركاء
         </a>
+        <a href="contact.html#volunteer-form" class="nav-btn" id="nav-volunteer">
+          <i class="fa-solid fa-seedling text-emerald"></i> التطوع المناخي
+        </a>
         <a href="contact.html" class="nav-btn" id="nav-contact">
           <i class="fa-solid fa-envelope"></i> تواصل معنا
         </a>
@@ -201,6 +204,10 @@
         <i class="fa-solid fa-handshake"></i>
         <span>الشركاء</span>
       </a>
+      <a href="contact.html#volunteer-form" class="mobile-nav-item" id="mNav-volunteer">
+        <i class="fa-solid fa-seedling text-emerald"></i>
+        <span>التطوع المناخي والشباب</span>
+      </a>
       <a href="contact.html" class="mobile-nav-item" id="mNav-contact">
         <i class="fa-solid fa-envelope"></i>
         <span>تواصل معنا</span>
@@ -240,6 +247,25 @@
     <div class="grants-section" style="padding-top: 25px;">
       <div class="container">
         <!-- Advanced Multi-Criteria Search & Filter System -->
+        <!-- Live Dynamic Grants Stats Bar (Zero Hardcoded Counts) -->
+        <div class="grants-live-stats-bar" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px;">
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 16px; text-align: center;">
+            <div data-grants-stat="total" style="font-size: 1.65rem; font-weight: 800; color: var(--primary-green);">—</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">إجمالي المنح الموثقة</div>
+          </div>
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 16px; text-align: center;">
+            <div data-grants-stat="active" style="font-size: 1.65rem; font-weight: 800; color: #059669;">—</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">مفتوحة للتقديم الآن</div>
+          </div>
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 16px; text-align: center;">
+            <div data-grants-stat="climate" style="font-size: 1.65rem; font-weight: 800; color: #0284c7;">—</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">منح مناخية وطاقة نظيفة</div>
+          </div>
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; padding: 14px 16px; text-align: center;">
+            <div data-grants-stat="expired" style="font-size: 1.65rem; font-weight: 800; color: #64748b;">—</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">مغلقة / منتهي الموعد</div>
+          </div>
+        </div>
         <div class="grants-filter-card">
           <!-- Filter Row 1: Search & Reset -->
           <div class="filter-bar-top">
@@ -256,6 +282,18 @@
           </div>
 
           <!-- Filter Row 2: Target Category Tabs -->
+          <!-- Filter Row 2: Status Filter & Target Category Tabs -->
+          <div class="grants-status-tabs" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" class="type-tab-btn status-tab-btn active" data-status="all" onclick="setGrantStatusFilter('all')">
+              <i class="fa-solid fa-list-check"></i> الكل (السارية والمغلقة)
+            </button>
+            <button type="button" class="type-tab-btn status-tab-btn" data-status="active" onclick="setGrantStatusFilter('active')">
+              <i class="fa-solid fa-circle-check text-emerald"></i> السارية فقط (مفتوحة للتقديم)
+            </button>
+            <button type="button" class="type-tab-btn status-tab-btn" data-status="expired" onclick="setGrantStatusFilter('expired')">
+              <i class="fa-solid fa-clock-rotate-left"></i> المغلقة (منتهي الموعد)
+            </button>
+          </div>
           <div class="grants-type-tabs">
             <button class="type-tab-btn active" data-type="all" onclick="setGrantTypeFilter('all')">
               <i class="fa-solid fa-layer-group"></i> كافة الفرص والمنح
@@ -283,6 +321,9 @@
             <div class="grants-tags-quickbar" id="grantsQuickTagsBar">
               <button type="button" class="tag-pill-btn active" data-tag="all" onclick="setGrantTagFilter('all')">
                 <i class="fa-solid fa-asterisk"></i> كافة الوسوم
+              </button>
+              <button type="button" class="tag-pill-btn" data-tag="climate_sdg7_13" onclick="setGrantTagFilter('climate_sdg7_13')">
+                <i class="fa-solid fa-sun-plant-wilt text-emerald"></i> المنح المناخية والطاقة النظيفة (الهدفان 7 و13)
               </button>
               <button type="button" class="tag-pill-btn" data-tag="بيئة وتشجير" onclick="setGrantTagFilter('بيئة وتشجير')">
                 <i class="fa-solid fa-leaf text-emerald"></i> بيئة وتشجير واستدامة
@@ -385,7 +426,7 @@
 
         <div class="footer-col">
           <h4>التواصل والإدارة</h4>
-          <p><i class="fa-solid fa-location-dot"></i> القاهرة، جمهورية مصر العربية</p>
+          <p><i class="fa-solid fa-location-dot"></i> محافظة البحيرة (دمنهور وكفر الدوار) – خدمة الجمعيات والمبادرات في 6 محافظات مصرية وقرى حياة كريمة</p>
           <p><i class="fa-solid fa-envelope"></i> youssefkhedr92@gmail.com</p>
           <p><i class="fa-brands fa-whatsapp"></i> <a href="https://wa.me/201026847508" target="_blank" style="color:inherit; text-decoration:underline;">+201026847508</a></p>
           <p><i class="fa-brands fa-facebook"></i> <a href="https://www.facebook.com/ngohubar" target="_blank" rel="noopener noreferrer" style="color:inherit; text-decoration:underline;">صفحتنا الرسمية على فيسبوك</a></p>
@@ -979,8 +1020,7 @@
 
   <!-- Scripts -->
   <script type="module" src="assets/js/firebase-config.js?v=20261121_v11"></script>
-  <script src="assets/js/grants_data.min.js?v=20261121_v11" defer></script>
-  <script src="assets/js/app.min.js?v=20261121_v11" defer></script>
+  <script src="assets/js/app.min.js?v=20261230_v1" defer></script>
   <script src="assets/js/site-cms.js?v=20261125_v1" defer></script>
 </body>
 </html>

@@ -657,17 +657,34 @@ function resetCmsToPublishedDefault() {
   showCmsToast('تمت استعادة النسخة المنشورة.');
 }
 
-// Grants Full CRUD & Live Publish to grants.json via Cloudflare Worker
-async function loadCmsGrantsSummary() {
+// Live Grants Monitor reading from Cloudflare Worker -> Google Sheets API
+async function loadCmsGrantsSummary(forceRefresh = false) {
+  const container = document.getElementById('cmsGrantsCrudList');
+  if (container && forceRefresh) {
+    container.innerHTML = '<div style="padding:16px; text-align:center; color:#64748b;">جاري تحديث المنح الحية من Google Sheets...</div>';
+  }
   try {
-    const res = await fetch('grants.json?t=' + Date.now());
+    const baseWorker = (cmsData?.workerUrl || localStorage.getItem(CMS_WORKER_URL_KEY) || 'https://api.ngo-hub.com').replace(/\/$/, '');
+    const url = `${baseWorker}/grants${forceRefresh ? '?refresh=1&t=' + Date.now() : ''}`;
+    const res = await fetch(url, { headers: { 'X-NGOHUB-Client': 'web' } });
     if (res.ok) {
-      cmsGrantsList = await res.json();
+      const data = await res.json();
+      cmsGrantsList = Array.isArray(data.grants) ? data.grants : [];
+      const stats = data.stats || {};
       const countEl = document.getElementById('cmsGrantsTotalCount');
-      if (countEl) countEl.textContent = cmsGrantsList.length;
+      const activeEl = document.getElementById('cmsGrantStatActive');
+      const climateEl = document.getElementById('cmsGrantStatClimate');
+      const expiredEl = document.getElementById('cmsGrantStatExpired');
+      if (countEl) countEl.textContent = stats.total ?? cmsGrantsList.length;
+      if (activeEl) activeEl.textContent = stats.active ?? cmsGrantsList.filter(g => !g.isExpired).length;
+      if (climateEl) climateEl.textContent = stats.climate ?? cmsGrantsList.filter(g => g.isClimate).length;
+      if (expiredEl) expiredEl.textContent = stats.expired ?? cmsGrantsList.filter(g => g.isExpired).length;
       renderAdminGrantsList();
+      if (forceRefresh) showCmsToast(`تم تحديث ${cmsGrantsList.length} منحة حية من الشيت.`);
     }
-  } catch {}
+  } catch (e) {
+    if (container) container.innerHTML = '<div style="padding:16px; text-align:center; color:#dc2626;">تعذر الاتصال بمصدر المنح الحي حالياً.</div>';
+  }
 }
 
 function renderAdminGrantsList() {
@@ -679,23 +696,23 @@ function renderAdminGrantsList() {
   const q = (document.getElementById('cmsGrantsFilterInput')?.value || '').trim().toLowerCase();
   const filtered = cmsGrantsList.map((g, idx) => ({ g, idx })).filter(({ g }) => {
     if (!q) return true;
-    return `${g.title || ''} ${g.donor || ''} ${g.category || ''}`.toLowerCase().includes(q);
+    return `${g.title || ''} ${g.donor || ''} ${g.sector || g.category || ''}`.toLowerCase().includes(q);
   });
 
   if (!filtered.length) {
-    container.innerHTML = '<div style="padding:16px; text-align:center; color:#64748b;">لا توجد منح مطابقة.</div>';
+    container.innerHTML = '<div style="padding:16px; text-align:center; color:#64748b;">لا توجد منح مطابقة في الشيت الحي.</div>';
     return;
   }
 
-  container.innerHTML = filtered.map(({ g, idx }) => `
+  container.innerHTML = filtered.map(({ g }) => `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px; border:1px solid var(--border-color); border-radius:10px; margin-bottom:8px; background:var(--bg-surface-secondary);">
       <div style="min-width:0; flex:1;">
         <strong style="display:block; font-size:0.92rem;">${escapeHtml(g.title || 'منحة بدون عنوان')}</strong>
-        <small style="color:var(--text-muted);">${escapeHtml(g.donor || '')} ${g.amount ? '• ' + escapeHtml(g.amount) : ''}</small>
+        <small style="color:var(--text-muted);">${escapeHtml(g.donor || '')} • ${escapeHtml(g.sector || g.category || '')} ${g.amount ? '• ' + escapeHtml(g.amount) : ''}</small>
       </div>
-      <div style="display:flex; gap:6px; flex-shrink:0;">
-        <button type="button" onclick="openGrantEditorForm(${idx})" class="btn-cms-secondary" style="padding:6px 10px; font-size:0.8rem;">تعديل</button>
-        <button type="button" onclick="deleteGrantEntry(${idx})" class="btn-cms-secondary" style="padding:6px 10px; font-size:0.8rem; color:#dc2626;">حذف</button>
+      <div style="display:flex; gap:8px; align-items:center; flex-shrink:0;">
+        <span style="font-size:0.78rem; padding:4px 10px; border-radius:999px; font-weight:700; background:${g.isExpired ? '#f1f5f9' : '#ecfdf5'}; color:${g.isExpired ? '#64748b' : '#059669'};">${escapeHtml(g.statusLabel || (g.isExpired ? 'مغلقة' : 'مفتوحة'))}</span>
+        ${g.applyUrl ? `<a href="${escapeHtml(g.applyUrl)}" target="_blank" rel="noopener noreferrer" class="btn-cms-secondary" style="padding:6px 10px; font-size:0.8rem; text-decoration:none;">رابط التقديم</a>` : ''}
       </div>
     </div>
   `).join('');

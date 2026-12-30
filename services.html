@@ -132,6 +132,9 @@
         <a href="partners.html" class="nav-btn" id="nav-partners">
           <i class="fa-solid fa-handshake"></i> الشركاء
         </a>
+        <a href="contact.html#volunteer-form" class="nav-btn" id="nav-volunteer">
+          <i class="fa-solid fa-seedling text-emerald"></i> التطوع المناخي
+        </a>
         <a href="contact.html" class="nav-btn" id="nav-contact">
           <i class="fa-solid fa-envelope"></i> تواصل معنا
         </a>
@@ -201,6 +204,10 @@
         <i class="fa-solid fa-handshake"></i>
         <span>الشركاء</span>
       </a>
+      <a href="contact.html#volunteer-form" class="mobile-nav-item" id="mNav-volunteer">
+        <i class="fa-solid fa-seedling text-emerald"></i>
+        <span>التطوع المناخي والشباب</span>
+      </a>
       <a href="contact.html" class="mobile-nav-item" id="mNav-contact">
         <i class="fa-solid fa-envelope"></i>
         <span>تواصل معنا</span>
@@ -246,6 +253,21 @@
           <p class="section-desc">منظومة خدمات مؤسسية متكاملة تشمل بنية سحابية مؤمنة، واستشارات المنح الدولية، وبرامج بناء القدرات والجاهزية</p>
         </div>
 
+        
+        <!-- Highlighted Tracks: Climate Volunteering & Green NGO Transformation -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; margin-bottom: 24px;">
+          <div style="background: var(--bg-card); border: 1px solid rgba(5, 150, 105, 0.35); border-radius: 16px; padding: 22px;">
+            <h4 style="margin: 0 0 8px; color: var(--primary-green); font-size: 1.08rem;"><i class="fa-solid fa-seedling"></i> مسار التطوع المناخي وتمكين الشباب (GCT & PROTIC)</h4>
+            <p style="margin: 0 0 12px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">منصة التطوع المناخي وتصنيف المهارات مع Green Cap Team، بوابة المنح المناخية للشباب (الهدفان 7 و13)، وتوثيق الساعات والشهادات الرقمية والتأهيل التقني مع PROTIC.</p>
+            <a href="contact.html#volunteer-form" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 0.86rem;"><i class="fa-solid fa-user-plus"></i> انضم كمتطوع مناخي</a>
+          </div>
+          <div style="background: var(--bg-card); border: 1px solid rgba(2, 132, 199, 0.35); border-radius: 16px; padding: 22px;">
+            <h4 style="margin: 0 0 8px; color: #0284c7; font-size: 1.08rem;"><i class="fa-solid fa-leaf"></i> تحول الجمعيات إلى جمعيات أهلية خضراء وقياس البصمة</h4>
+            <p style="margin: 0 0 12px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">برنامج متكامل لتحول الجمعيات الأهلية إلى جمعيات خضراء، وقياس وخفض البصمة الكربونية والمائية، وإعداد تقارير الأثر المؤهلة لصناديق التمويل الأخضر.</p>
+            <button type="button" class="btn-secondary" onclick="openServiceModal('green_ngo_transformation')" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 0.86rem;"><i class="fa-solid fa-file-signature"></i> اطلب خطة التحول الأخضر</button>
+          </div>
+        </div>
+
         <!-- Services Filter & Search Bar -->
         <div class="services-control-card">
           <div class="search-box-wrapper">
@@ -255,19 +277,19 @@
 
           <div class="services-type-tabs">
             <button class="srv-tab-btn active" data-filter="all" onclick="setServiceFilter('all')">
-              <i class="fa-solid fa-layer-group"></i> كافة المحاور المؤسسية (12)
+              <i class="fa-solid fa-layer-group"></i> كافة المحاور المؤسسية (14)
             </button>
             <button class="srv-tab-btn" data-filter="grants" onclick="setServiceFilter('grants')">
               <i class="fa-solid fa-file-signature text-emerald"></i> الخدمات التمويلية وصياغة المقترحات (3)
             </button>
             <button class="srv-tab-btn" data-filter="studies" onclick="setServiceFilter('studies')">
-              <i class="fa-solid fa-chart-line text-blue"></i> الدراسات الفنية والجدوى والأثر (2)
+              <i class="fa-solid fa-chart-line text-blue"></i> الدراسات الفنية والتحول الأخضر والأثر (3)
             </button>
             <button class="srv-tab-btn" data-filter="digital" onclick="setServiceFilter('digital')">
               <i class="fa-solid fa-laptop-code text-purple"></i> البنية الرقمية والمواقع الرسمية (4)
             </button>
             <button class="srv-tab-btn" data-filter="capacity" onclick="setServiceFilter('capacity')">
-              <i class="fa-solid fa-users-gear text-amber"></i> الكوادر والهوية وبناء القدرات (3)
+              <i class="fa-solid fa-users-gear text-amber"></i> التطوع المناخي والكوادر وبناء القدرات (4)
             </button>
           </div>
         </div>
@@ -323,7 +345,7 @@
 
         <div class="footer-col">
           <h4>التواصل والإدارة</h4>
-          <p><i class="fa-solid fa-location-dot"></i> القاهرة، جمهورية مصر العربية</p>
+          <p><i class="fa-solid fa-location-dot"></i> محافظة البحيرة (دمنهور وكفر الدوار) – خدمة الجمعيات والمبادرات في 6 محافظات مصرية وقرى حياة كريمة</p>
           <p><i class="fa-solid fa-envelope"></i> youssefkhedr92@gmail.com</p>
           <p><i class="fa-brands fa-whatsapp"></i> <a href="https://wa.me/201026847508" target="_blank" style="color:inherit; text-decoration:underline;">+201026847508</a></p>
           <p><i class="fa-brands fa-facebook"></i> <a href="https://www.facebook.com/ngohubar" target="_blank" rel="noopener noreferrer" style="color:inherit; text-decoration:underline;">صفحتنا الرسمية على فيسبوك</a></p>
@@ -907,7 +929,6 @@
 
   <!-- Scripts -->
   <script type="module" src="assets/js/firebase-config.js?v=20261119_v3"></script>
-  <script src="assets/js/grants_data.min.js?v=20261121_v11" defer></script>
   <script src="assets/js/app.min.js?v=20261121_v11" defer></script>
   <script src="assets/js/site-cms.js?v=20261125_v1" defer></script>
 </body>
