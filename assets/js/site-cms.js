@@ -96,7 +96,7 @@
       const home = data.home || {};
       const heroTitle = document.querySelector('.hero-fullbleed-title');
       if (heroTitle && (home.heroTitleMain || home.heroTitleHighlight)) {
-        const mainTxt = home.heroTitleMain || 'المنصة المظلية';
+        const mainTxt = home.heroTitleMain || 'مبادرة NGOHUB';
         const hiTxt = home.heroTitleHighlight || 'لتمكين الجمعيات الأهلية والتأهيل للمنح الدولية';
         heroTitle.innerHTML = `${escapeHtml(mainTxt)}<br><span class="highlight-emerald">${escapeHtml(hiTxt)}</span>`;
       }
